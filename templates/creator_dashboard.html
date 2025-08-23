@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard Quiz
+                        </h3>
+                        <small>{{ quiz.title }}</small>
+                    </div>
+                    <div>
+                        <span class="badge bg-light text-dark fs-6">Kode: {{ quiz.code }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center">
+                                <i class="fas fa-question-circle fa-2x mb-2"></i>
+                                <h4>{{ questions_count }}</h4>
+                                <small>Total Soal</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <i class="fas fa-users fa-2x mb-2"></i>
+                                <h4>{{ participants_count }}</h4>
+                                <small>Peserta</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body text-center">
+                                <i class="fas fa-calendar fa-2x mb-2"></i>
+                                <h4>{{ quiz.created_at|datetime_format('date') if quiz.created_at else '-' }}</h4>
+                                <small>Dibuat</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-secondary text-white">
+                            <div class="card-body text-center">
+                                <i class="fas fa-user fa-2x mb-2"></i>
+                                <h4>{{ quiz.creator[:8] }}{% if quiz.creator|length > 8 %}...{% endif %}</h4>
+                                <small>Pembuat</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Hasil Terbaru</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_results %}
+                    <div class="table-responsive">
+                        <table class="table table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Nama</th>
+                                    <th>Skor</th>
+                                    <th>Persentase</th>
+                                    <th>Tanggal</th>
+                                    <th>Waktu</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in recent_results %}
+                                <tr>
+                                    <td>{{ result.participant_name }}</td>
+                                    <td>{{ result.score }}/{{ result.total_questions }}</td>
+                                    <td>
+                                        {% set percentage = (result.score/result.total_questions*100)|round(1) %}
+                                        <span class="badge bg-{% if percentage >= 70 %}success{% elif percentage >= 60 %}warning{% else %}danger{% endif %}">
+                                            {{ percentage }}%
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ result.completed_at|datetime_format('date') if result.completed_at else '-' }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ result.completed_at|datetime_format('time') if result.completed_at else '-' }}
+                                        </small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="text-center mt-3">
+                        <a href="{{ url_for('view_results') }}" class="btn btn-primary">
+                            <i class="fas fa-eye me-2"></i>Lihat Semua Hasil
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                        <h6 class="text-muted">Belum ada peserta</h6>
+                        <p class="text-muted">Bagikan kode <strong>{{ quiz.code }}</strong> kepada peserta</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-tools me-2"></i>Menu Kelola</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('add_questions') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-plus-circle me-2"></i>Kelola Soal
+                        <span class="badge bg-primary ms-2">{{ questions_count }}</span>
+                    </a>
+                    
+                    <a href="{{ url_for('view_results') }}" class="btn btn-outline-success">
+                        <i class="fas fa-chart-bar me-2"></i>Lihat Hasil
+                        <span class="badge bg-success ms-2">{{ participants_count }}</span>
+                    </a>
+                    
+                    <button class="btn btn-outline-info" onclick="shareQuiz()">
+                        <i class="fas fa-share-alt me-2"></i>Bagikan Quiz
+                    </button>
+                    
+                    <a href="{{ url_for('creator_logout') }}" class="btn btn-outline-danger">
+                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-share-alt me-2"></i>Kode Quiz</h6>
+            </div>
+            <div class="card-body text-center">
+                <h2 class="text-primary mb-2" id="quizCode">{{ quiz.code }}</h2>
+                <p class="text-muted mb-3">Bagikan kode ini kepada peserta</p>
+                <button class="btn btn-sm btn-outline-primary" onclick="copyCode()">
+                    <i class="fas fa-copy me-1"></i>Copy Kode
+                </button>
+            </div>
+        </div>
+        
+        <!-- Info Waktu Terkini -->
+        <div class="card mt-3">
+            <div class="card-header bg-warning text-white">
+                <h6 class="mb-0"><i class="fas fa-clock me-2"></i>Info Waktu</h6>
+            </div>
+            <div class="card-body text-center">
+                <small class="text-muted">Waktu Server (WIB)</small>
+                <div id="currentTime" class="fw-bold text-primary"></div>
+                <small class="text-muted">Dibuat: {{ quiz.created_at|datetime_format('datetime') if quiz.created_at else 'Waktu tidak tersedia' }}</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function copyCode() {
+    const code = document.getElementById('quizCode').textContent;
+    navigator.clipboard.writeText(code).then(() => {
+        alert('Kode quiz berhasil disalin: ' + code);
+    });
+}
+
+function shareQuiz() {
+    const code = document.getElementById('quizCode').textContent;
+    const text = `Hai! Saya mengundang Anda untuk mengikuti quiz online.
+
+Kode Quiz: ${code}
+Judul: {{ quiz.title }}
+
+Cara join:
+1. Buka website quiz online
+2. Klik "Masukan Kode"  
+3. Masukkan kode: ${code}
+4. Isi nama dan mulai quiz
+
+Selamat mengerjakan! 🎯`;
+    
+    if (navigator.share) {
+        navigator.share({
+            title: 'Quiz Online - {{ quiz.title }}',
+            text: text,
+        });
+    } else {
+        navigator.clipboard.writeText(text).then(() => {
+            alert('Link undangan berhasil disalin!');
+        });
+    }
+}
+
+// Update waktu real-time
+function updateCurrentTime() {
+    const now = new Date();
+    const wibTime = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    }).format(now);
+    
+    document.getElementById('currentTime').textContent = wibTime;
+}
+
+// Update setiap detik
+setInterval(updateCurrentTime, 1000);
+updateCurrentTime(); // Initial call
+</script>
+{% endblock %}

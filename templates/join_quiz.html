@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h3 class="mb-0"><i class="fas fa-code me-2"></i>Join Quiz</h3>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('start_quiz') }}">
+                    <div class="mb-3">
+                        <label for="quiz_code" class="form-label">Kode Quiz</label>
+                        <input type="text" class="form-control text-center" id="quiz_code" name="quiz_code" 
+                               required maxlength="6" style="font-size: 1.5rem; letter-spacing: 0.2em;"
+                               placeholder="XXXXXX">
+                        <div class="form-text">Masukkan kode 6 digit yang diberikan mentor</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="participant_name" class="form-label">Nama Anda</label>
+                        <input type="text" class="form-control" id="participant_name" name="participant_name" required
+                               placeholder="Masukkan nama lengkap Anda">
+                    </div>
+                    
+                    <!-- Updated button layout: Kembali on left, Mulai Quiz on right -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('home') }}" class="btn btn-secondary btn-lg px-5">
+                            <i class="fas fa-arrow-left me-2"></i>Kembali
+                        </a>
+                        <button type="submit" class="btn btn-success btn-lg px-5">
+                            <i class="fas fa-play me-2"></i>Mulai Quiz
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

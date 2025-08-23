@@ -1,0 +1,475 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0">
+                            <i class="fas fa-chart-bar me-2"></i>Hasil Quiz: {{ quiz.title }}
+                        </h3>
+                        <small>Dibuat oleh: {{ quiz.creator }} | {{ quiz.created_at|datetime_format('datetime') if quiz.created_at else '-' }}</small>
+                    </div>
+                    <span class="badge bg-light text-dark fs-6">Kode: {{ quiz.code }}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if results %}
+                    <!-- Statistik Ringkasan -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-users fa-2x mb-2"></i>
+                                    <h4>{{ results|length }}</h4>
+                                    <small>Total Peserta</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-success text-white">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-trophy fa-2x mb-2"></i>
+                                    <h4>
+                                        {% set passing_count = 0 %}
+                                        {% for result in results %}
+                                            {% if (result.score / result.total_questions * 100) >= 70 %}
+                                                {% set passing_count = passing_count + 1 %}
+                                            {% endif %}
+                                        {% endfor %}
+                                        {{ passing_count }}
+                                    </h4>
+                                    <small>Lulus (70% ke atas)</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-warning text-white">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-chart-line fa-2x mb-2"></i>
+                                    <h4>
+                                        {% if results %}
+                                            {% set total_score = 0 %}
+                                            {% for result in results %}
+                                                {% set total_score = total_score + result.score %}
+                                            {% endfor %}
+                                            {{ ((total_score / (results|length * results[0].total_questions)) * 100)|round(1) }}%
+                                        {% else %}
+                                            0%
+                                        {% endif %}
+                                    </h4>
+                                    <small>Rata-rata</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-info text-white">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-star fa-2x mb-2"></i>
+                                    <h4>{{ results[0].score if results else 0 }}/{{ results[0].total_questions if results else 0 }}</h4>
+                                    <small>Skor Tertinggi</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" class="form-control" id="searchParticipant" placeholder="Cari nama peserta..." onkeyup="filterTable()">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="statusFilter" onchange="filterTable()">
+                                <option value="">Semua Status</option>
+                                <option value="LULUS">Lulus (70% ke atas)</option>
+                                <option value="CUKUP">Cukup (60-69%)</option>
+                                <option value="KURANG">Kurang (di bawah 60%)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                                <i class="fas fa-redo me-1"></i>Reset Filter
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Hasil -->
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="resultsTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Peringkat</th>
+                                    <th>Nama Peserta</th>
+                                    <th>Skor</th>
+                                    <th>Persentase</th>
+                                    <th>Status</th>
+                                    <th>Waktu</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in results %}
+                                <tr class="result-row">
+                                    <td>
+                                        {% if loop.index == 1 %}
+                                            <span class="badge bg-warning fs-6">#1</span>
+                                        {% elif loop.index == 2 %}
+                                            <span class="badge bg-secondary fs-6">#2</span>
+                                        {% elif loop.index == 3 %}
+                                            <span class="badge bg-success fs-6">#3</span>
+                                        {% else %}
+                                            <span class="badge bg-light text-dark">#{{ loop.index }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="participant-name">
+                                        <strong>{{ result.participant_name }}</strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-primary">{{ result.score }}/{{ result.total_questions }}</span>
+                                    </td>
+                                    <td>
+                                        {% set percentage = (result.score/result.total_questions*100)|round(1) %}
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress me-2" style="width: 60px; height: 8px;">
+                                                <div class="progress-bar bg-{% if percentage >= 70 %}success{% elif percentage >= 60 %}warning{% else %}danger{% endif %}" 
+                                                     style="width: {{ percentage }}%"></div>
+                                            </div>
+                                            <small class="percentage-value">{{ percentage }}%</small>
+                                        </div>
+                                    </td>
+                                    <td class="status-badge">
+                                        {% set percentage = (result.score/result.total_questions*100)|round(1) %}
+                                        {% if percentage >= 70 %}
+                                            <span class="badge bg-success">LULUS</span>
+                                        {% elif percentage >= 60 %}
+                                            <span class="badge bg-warning">CUKUP</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">KURANG</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ result.completed_at|datetime_format('datetime') if result.completed_at else '-' }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-outline-info" onclick="viewDetails('{{ result.participant_name }}', {{ result.score }}, {{ result.total_questions }}, '{{ result.completed_at }}')">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <small class="text-muted">
+                            Menampilkan <span id="showingCount">{{ results|length }}</span> dari {{ results|length }} peserta
+                        </small>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary" onclick="exportToCSV()">
+                                <i class="fas fa-download me-1"></i>Export CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Export Options -->
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header bg-success text-white">
+                                    <h6 class="mb-0"><i class="fas fa-download me-2"></i>Export Data</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-outline-success" onclick="exportToCSV()">
+                                            <i class="fas fa-file-csv me-2"></i>Download CSV
+                                        </button>
+                                        <button class="btn btn-outline-primary" onclick="window.print()">
+                                            <i class="fas fa-print me-2"></i>Print Laporan
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header bg-warning text-white">
+                                    <h6 class="mb-0"><i class="fas fa-share-alt me-2"></i>Bagikan & Kelola</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-outline-info" onclick="shareResults()">
+                                            <i class="fas fa-share me-2"></i>Bagikan Hasil
+                                        </button>
+                                        <button class="btn btn-outline-warning" onclick="copyQuizCode()">
+                                            <i class="fas fa-copy me-2"></i>Copy Kode Quiz
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                {% else %}
+                    <!-- Empty State -->
+                    <div class="text-center py-5">
+                        <i class="fas fa-users-slash fa-4x text-muted mb-3"></i>
+                        <h5 class="text-muted">Belum ada peserta yang mengerjakan quiz ini</h5>
+                        <p class="text-muted">Bagikan kode <strong class="text-primary">{{ quiz.code }}</strong> kepada peserta untuk memulai</p>
+                        
+                        <div class="mt-4">
+                            <button class="btn btn-primary btn-lg" onclick="shareQuiz()">
+                                <i class="fas fa-share-alt me-2"></i>Bagikan Quiz
+                            </button>
+                        </div>
+                    </div>
+                {% endif %}
+                
+                <!-- Navigation -->
+                <div class="mt-4 text-center border-top pt-3">
+                    <a href="{{ url_for('creator_dashboard') }}" class="btn btn-primary me-2">
+                        <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                    </a>
+                    <a href="{{ url_for('add_questions') }}" class="btn btn-success me-2">
+                        <i class="fas fa-question-circle me-2"></i>Kelola Soal
+                    </a>
+                    <a href="{{ url_for('home') }}" class="btn btn-secondary">
+                        <i class="fas fa-home me-2"></i>Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal untuk Detail Peserta -->
+<div class="modal fade" id="participantModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detail Peserta</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="participantDetails">
+                <!-- Content akan dimuat di sini -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterTable() {
+    var searchTerm = document.getElementById('searchParticipant').value.toLowerCase();
+    var statusFilter = document.getElementById('statusFilter').value;
+    
+    var rows = document.querySelectorAll('.result-row');
+    var visibleCount = 0;
+    
+    rows.forEach(function(row) {
+        var name = row.querySelector('.participant-name').textContent.toLowerCase();
+        var status = row.querySelector('.status-badge .badge').textContent;
+        
+        var showRow = true;
+        
+        if (searchTerm && name.indexOf(searchTerm) === -1) {
+            showRow = false;
+        }
+        
+        if (statusFilter && status !== statusFilter) {
+            showRow = false;
+        }
+        
+        row.style.display = showRow ? '' : 'none';
+        if (showRow) visibleCount++;
+    });
+    
+    document.getElementById('showingCount').textContent = visibleCount;
+}
+
+function resetFilters() {
+    document.getElementById('searchParticipant').value = '';
+    document.getElementById('statusFilter').value = '';
+    filterTable();
+}
+
+function viewDetails(name, score, total, completedAt) {
+    var percentage = Math.round((score / total) * 100 * 10) / 10;
+    var status = percentage >= 70 ? 'LULUS' : percentage >= 60 ? 'CUKUP' : 'KURANG';
+    var statusClass = percentage >= 70 ? 'success' : percentage >= 60 ? 'warning' : 'danger';
+    
+    var content = '<div class="text-center mb-3">' +
+        '<h4>' + name + '</h4>' +
+        '<span class="badge bg-' + statusClass + ' fs-6">' + status + '</span>' +
+        '</div>' +
+        '<div class="row">' +
+        '<div class="col-6">' +
+        '<div class="card bg-light">' +
+        '<div class="card-body text-center">' +
+        '<h3 class="text-primary">' + score + '/' + total + '</h3>' +
+        '<small>Skor</small>' +
+        '</div>' +
+        '</div>' +
+        '</div>' +
+        '<div class="col-6">' +
+        '<div class="card bg-light">' +
+        '<div class="card-body text-center">' +
+        '<h3 class="text-' + statusClass + '">' + percentage + '%</h3>' +
+        '<small>Persentase</small>' +
+        '</div>' +
+        '</div>' +
+        '</div>' +
+        '</div>' +
+        '<hr>' +
+        '<div class="row text-center">' +
+        '<div class="col-12">' +
+        '<small class="text-muted">Waktu Selesai:</small><br>' +
+        '<strong>' + (completedAt || '-') + '</strong>' +
+        '</div>' +
+        '</div>';
+    
+    document.getElementById('participantDetails').innerHTML = content;
+    var modal = new bootstrap.Modal(document.getElementById('participantModal'));
+    modal.show();
+}
+
+function exportToCSV() {
+    var rows = Array.from(document.querySelectorAll('.result-row')).filter(function(row) {
+        return row.style.display !== 'none';
+    });
+    
+    var csvContent = "Peringkat,Nama Peserta,Skor,Persentase,Status,Waktu Selesai\n";
+    
+    rows.forEach(function(row, index) {
+        var cells = row.querySelectorAll('td');
+        var rank = index + 1;
+        var name = cells[1].textContent.trim();
+        var score = cells[2].textContent.trim();
+        var percentage = cells[3].querySelector('.percentage-value').textContent.trim();
+        var status = cells[4].textContent.trim();
+        var time = cells[5].textContent.trim();
+        
+        csvContent += rank + ',"' + name + '","' + score + '","' + percentage + '","' + status + '","' + time + '"\n';
+    });
+    
+    var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    var url = window.URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'hasil_quiz_{{ quiz.code }}_' + new Date().toISOString().split('T')[0] + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+}
+
+function shareResults() {
+    var totalParticipants = {{ results|length if results else 0 }};
+    var currentTime = new Date().toLocaleDateString('id-ID', {
+        year: 'numeric', 
+        month: '2-digit', 
+        day: '2-digit',
+        hour: '2-digit', 
+        minute: '2-digit'
+    });
+    
+    var text = 'Hasil Quiz: {{ quiz.title }}\n' +
+               'Kode: {{ quiz.code }}\n' +
+               'Total Peserta: ' + totalParticipants + '\n' +
+               'Waktu Export: ' + currentTime + ' WIB\n\n' +
+               'Quiz dibuat menggunakan Quiz Online';
+    
+    if (navigator.share) {
+        navigator.share({
+            title: 'Hasil Quiz - {{ quiz.title }}',
+            text: text
+        });
+    } else {
+        navigator.clipboard.writeText(text).then(function() {
+            alert('Hasil quiz berhasil disalin!');
+        }).catch(function() {
+            prompt('Copy teks ini:', text);
+        });
+    }
+}
+
+function shareQuiz() {
+    var text = 'Hai! Saya mengundang Anda untuk mengikuti quiz online.\n\n' +
+               'Kode Quiz: {{ quiz.code }}\n' +
+               'Judul: {{ quiz.title }}\n\n' +
+               'Cara join:\n' +
+               '1. Buka website quiz online\n' +
+               '2. Klik "Masukan Kode"\n' +
+               '3. Masukkan kode: {{ quiz.code }}\n' +
+               '4. Isi nama dan mulai quiz\n\n' +
+               'Selamat mengerjakan!';
+    
+    if (navigator.share) {
+        navigator.share({
+            title: 'Quiz Online - {{ quiz.title }}',
+            text: text
+        });
+    } else {
+        navigator.clipboard.writeText(text).then(function() {
+            alert('Link undangan berhasil disalin!');
+        }).catch(function() {
+            prompt('Copy teks ini:', text);
+        });
+    }
+}
+
+function copyQuizCode() {
+    var code = '{{ quiz.code }}';
+    navigator.clipboard.writeText(code).then(function() {
+        alert('Kode quiz berhasil disalin: ' + code);
+    }).catch(function() {
+        prompt('Copy kode ini:', code);
+    });
+}
+</script>
+
+<style>
+@media print {
+    .btn, .card-header, .modal, .input-group, .form-select { 
+        display: none !important; 
+    }
+    .table { 
+        font-size: 12px; 
+    }
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(0, 123, 255, 0.1) !important;
+}
+
+.result-row {
+    transition: all 0.2s ease;
+}
+
+@media (max-width: 768px) {
+    .table-responsive {
+        font-size: 0.8rem;
+    }
+    .badge {
+        font-size: 0.6rem;
+    }
+    .btn {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.8rem;
+    }
+}
+</style>
+
+{% endblock %}

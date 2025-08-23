@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-{% if percentage >= 70 %}success{% elif percentage >= 60 %}warning{% else %}danger{% endif %} text-white">
+                <h3 class="mb-0 text-center">
+                    <i class="fas fa-{% if percentage >= 70 %}trophy{% elif percentage >= 60 %}medal{% else %}times-circle{% endif %} me-2"></i>
+                    Hasil Quiz
+                </h3>
+            </div>
+            <div class="card-body p-5 text-center">
+                <div class="mb-4">
+                    <div class="display-1 fw-bold text-{% if percentage >= 70 %}success{% elif percentage >= 60 %}warning{% else %}danger{% endif %}">
+                        {{ score }}/{{ total }}
+                    </div>
+                    <h4 class="text-muted">{{ percentage }}%</h4>
+                </div>
+                
+                <div class="mb-4">
+                    {% if percentage >= 70 %}
+                        <div class="alert alert-success">
+                            <i class="fas fa-thumbs-up me-2"></i>
+                            <strong>Selamat!</strong> Nilai Anda sangat baik!
+                        </div>
+                    {% elif percentage >= 60 %}
+                        <div class="alert alert-warning">
+                            <i class="fas fa-hand-peace me-2"></i>
+                            <strong>Bagus!</strong> Nilai Anda cukup baik!
+                        </div>
+                    {% else %}
+                        <div class="alert alert-danger">
+                            <i class="fas fa-hand-paper me-2"></i>
+                            <strong>Tetap Semangat!</strong> Terus belajar ya!
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <a href="{{ url_for('home') }}" class="btn btn-primary btn-lg px-5">
+                    <i class="fas fa-home me-2"></i>Kembali ke Home
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

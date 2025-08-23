@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-question-circle me-2"></i>Kelola Soal - {{ quiz_title }}
+                    </h4>
+                    <span class="badge bg-light text-dark">Kode: {{ quiz_code }}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('save_question') }}" id="questionForm">
+                    <input type="hidden" id="edit_question_id" name="edit_question_id" value="">
+                    
+                    <div class="mb-3">
+                        <label for="question" class="form-label">Pertanyaan</label>
+                        <textarea class="form-control" id="question" name="question" rows="3" required
+                                  placeholder="Tulis pertanyaan di sini..."></textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="option_a" class="form-label">Pilihan A</label>
+                                <input type="text" class="form-control" id="option_a" name="option_a" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="option_c" class="form-label">Pilihan C</label>
+                                <input type="text" class="form-control" id="option_c" name="option_c" required>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="option_b" class="form-label">Pilihan B</label>
+                                <input type="text" class="form-control" id="option_b" name="option_b" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="option_d" class="form-label">Pilihan D</label>
+                                <input type="text" class="form-control" id="option_d" name="option_d" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="correct_answer" class="form-label">Jawaban yang Benar</label>
+                        <select class="form-select" id="correct_answer" name="correct_answer" required>
+                            <option value="">Pilih jawaban yang benar</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                        </select>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <button type="button" class="btn btn-secondary" onclick="cancelEdit()" id="cancelBtn" style="display: none;">
+                            <i class="fas fa-times me-2"></i>Batal Edit
+                        </button>
+                        <button type="submit" class="btn btn-success" id="submitBtn">
+                            <i class="fas fa-plus me-2"></i>Tambah Soal
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-list me-2"></i>Daftar Soal ({{ questions|length }})</h5>
+            </div>
+            <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                {% if questions %}
+                    {% for question in questions %}
+                    <div class="mb-3 p-3 bg-light rounded">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="fw-bold text-primary">Soal {{ loop.index }}:</h6>
+                                <p class="small mb-2">{{ question[2][:80] }}{% if question[2]|length > 80 %}...{% endif %}</p>
+                                <small class="text-success">
+                                    <i class="fas fa-check-circle me-1"></i>Jawaban: {{ question[7] }}
+                                </small>
+                            </div>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" 
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fas fa-ellipsis-v"></i>
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li>
+                                        <button class="dropdown-item" 
+                                            data-question-id="{{ question[0] }}"
+                                            data-question-text="{{ question[2] }}"
+                                            data-option-a="{{ question[3] }}"
+                                            data-option-b="{{ question[4] }}"
+                                            data-option-c="{{ question[5] }}"
+                                            data-option-d="{{ question[6] }}"
+                                            data-correct-answer="{{ question[7] }}"
+                                            onclick="editQuestion(this)">
+                                            <i class="fas fa-edit me-2"></i>Edit
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button class="dropdown-item text-danger" onclick="deleteQuestion({{ question[0] }} ,{{ loop.index }})">
+                                            <i class="fas fa-trash me-2"></i>Hapus
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-info-circle fa-3x text-muted mb-3"></i>
+                        <h6 class="text-muted">Belum ada soal</h6>
+                        <p class="text-muted small">Tambahkan soal pertama Anda</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('creator_dashboard') }}" class="btn btn-primary">
+                        <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                    </a>
+                    
+                    <a href="{{ url_for('view_results') }}" class="btn btn-success">
+                        <i class="fas fa-chart-bar me-2"></i>Lihat Hasil
+                    </a>
+                    
+                    <a href="{{ url_for('home') }}" class="btn btn-secondary">
+                        <i class="fas fa-home me-2"></i>Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function editQuestion(button) {
+    const id = button.getAttribute('data-question-id');
+    const questionText = button.getAttribute('data-question-text');
+    const optionA = button.getAttribute('data-option-a');
+    const optionB = button.getAttribute('data-option-b');
+    const optionC = button.getAttribute('data-option-c');
+    const optionD = button.getAttribute('data-option-d');
+    const correctAnswer = button.getAttribute('data-correct-answer');
+    
+    document.getElementById('edit_question_id').value = id;
+    document.getElementById('question').value = questionText;
+    document.getElementById('option_a').value = optionA;
+    document.getElementById('option_b').value = optionB;
+    document.getElementById('option_c').value = optionC;
+    document.getElementById('option_d').value = optionD;
+    document.getElementById('correct_answer').value = correctAnswer;
+    
+    document.getElementById('submitBtn').innerHTML = '<i class="fas fa-save me-2"></i>Update Soal';
+    document.getElementById('cancelBtn').style.display = 'inline-block';
+    
+    document.getElementById('questionForm').scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEdit() {
+    document.getElementById('edit_question_id').value = '';
+    document.getElementById('questionForm').reset();
+    
+    document.getElementById('submitBtn').innerHTML = '<i class="fas fa-plus me-2"></i>Tambah Soal';
+    document.getElementById('cancelBtn').style.display = 'none';
+}
+
+function deleteQuestion(id, number) {
+    if (confirm('Apakah Anda yakin ingin menghapus soal ' + number + '?')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/delete_question/' + id;
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

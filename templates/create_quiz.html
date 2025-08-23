@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h3 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Buat Quiz Baru</h3>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('submit_quiz') }}">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Judul Quiz</label>
+                        <input type="text" class="form-control" id="title" name="title" required
+                               placeholder="Masukkan judul quiz" minlength="3">
+                        <div class="form-text">Minimal 3 karakter</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="creator" class="form-label">Nama Pembuat</label>
+                        <input type="text" class="form-control" id="creator" name="creator" required
+                               placeholder="Masukkan nama Anda" minlength="2">
+                        <div class="form-text">Minimal 2 karakter</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password Quiz</label>
+                        <input type="password" class="form-control" id="password" name="password" required
+                               placeholder="Buat password untuk quiz ini" minlength="4">
+                        <div class="form-text">Minimal 4 karakter. Password ini akan digunakan untuk mengakses pengaturan quiz.</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="confirm_password" class="form-label">Konfirmasi Password</label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" required
+                               placeholder="Ulangi password">
+                    </div>
+                    
+                    <!-- Updated button layout: Kembali on left, Buat Quiz on right -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('home') }}" class="btn btn-secondary btn-lg px-5">
+                            <i class="fas fa-arrow-left me-2"></i>Kembali
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-lg px-5">
+                            <i class="fas fa-check me-2"></i>Buat Quiz
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Validasi password match
+document.getElementById('confirm_password').addEventListener('input', function() {
+    const password = document.getElementById('password').value;
+    const confirmPassword = this.value;
+    
+    if (password !== confirmPassword) {
+        this.setCustomValidity('Password tidak sama');
+    } else {
+        this.setCustomValidity('');
+    }
+});
+</script>
+{% endblock %}
